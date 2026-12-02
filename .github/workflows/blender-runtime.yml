@@ -1,13 +1,13 @@
 name: Blender runtime validation
 on:
-  push:
-    branches: ['feature/skell-3d-studio']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: blender-runtime-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
 jobs:
   blender:
     runs-on: ubuntu-24.04
