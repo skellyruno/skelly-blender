@@ -1,0 +1,2 @@
+# Skell 3D Studio
+Follow the [shared SkellWorld AGENTS.md](https://github.com/skellyruno/SkellWorld/blob/main/AGENTS.md). Preserve extension identifiers, existing operator IDs, user assets and Blender projects. Use draft PRs and inspect actual renders before visual approval. Never commit private audio or runtime binaries. Quick4/JUCE is for downstream plugin integration, not Blender's standalone runtime.
