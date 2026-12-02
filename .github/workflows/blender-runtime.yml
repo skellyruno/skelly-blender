@@ -1,0 +1,52 @@
+name: Blender runtime validation
+on:
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: blender-runtime-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')) }}
+jobs:
+  blender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SKELL_BLENDER_CACHE: ${{ runner.temp }}/skell-blender-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.SKELL_BLENDER_CACHE }}/*.tar.xz*
+          key: blender-4.5.17-linux-x64-archive-v1
+      - name: Resolve verified portable Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libx11-6 libxi6 libxrender1 libxfixes3 libxxf86vm1 libgl1 libegl1 libsm6 libice6 libxkbcommon0
+          blender="$(bash runtime/install-linux.sh)"
+          echo "BLENDER_BIN=$blender" >> "$GITHUB_ENV"
+      - name: Run actual Blender and render
+        run: |
+          mkdir -p evidence
+          "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 --python tests/runtime_smoke.py -- "$PWD/evidence" 2>&1 | tee evidence/runtime.log
+          test -f evidence/result.json
+      - name: Upload render and project evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-runtime-evidence-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload verified portable archive for offline reuse
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: skell-blender-offline-linux-4.5.17
+          path: |
+            ${{ env.SKELL_BLENDER_CACHE }}/blender-4.5.17-linux-x64.tar.xz
+            ${{ env.SKELL_BLENDER_CACHE }}/blender-4.5.17-linux-x64.tar.xz.sha256
+            ${{ env.SKELL_BLENDER_CACHE }}/blender-4.5.17.sha256
+          compression-level: 0
+          retention-days: 1
